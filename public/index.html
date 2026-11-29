@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Gestion des invités</title>
+<style>
+  :root { --jaune:#FFD93B; --jaune-doux:#FFF6C7; --texte:#3b3530; --discret:#6e6558; --titre:#8a6d00; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--texte); font-family:Georgia,"Times New Roman",serif; line-height:1.5; padding:1.5rem 1rem; min-height:100vh; }
+  main { max-width:720px; margin:0 auto; background:#fff; border:3px solid var(--jaune); border-radius:14px; padding:1.75rem 1.5rem; }
+  h1 { font-weight:normal; font-size:1.6rem; margin:.25rem 0 1rem; text-align:center; }
+  h2 { font-size:.95rem; color:var(--titre); text-transform:uppercase; letter-spacing:.08em; font-weight:normal; margin:1.5rem 0 .5rem; }
+  button { font:inherit; font-size:.95rem; border:2px solid var(--jaune); background:var(--jaune-doux); color:var(--texte); border-radius:999px; padding:.5rem 1rem; cursor:pointer; margin:.2rem; }
+  button.plein { background:var(--jaune); font-weight:bold; }
+  input { font:inherit; padding:.55rem .7rem; border:1px solid #ddd; border-radius:8px; width:100%; }
+  .ligne { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content:space-between; padding:.6rem 0; border-bottom:1px solid #f3edd0; }
+  .petit { font-size:.9rem; color:var(--discret); }
+  .centre { text-align:center; }
+  .stats { display:flex; gap:.5rem; flex-wrap:wrap; margin:.5rem 0; }
+  .stat { background:var(--jaune-doux); border-radius:10px; padding:.5rem .8rem; text-align:center; flex:1; min-width:90px; }
+  .stat b { display:block; font-size:1.3rem; color:var(--titre); }
+  .msg { color:#a33; font-size:.9rem; min-height:1.2rem; }
+  .form { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
+  .form input { flex:1; min-width:150px; }
+  @media (max-width:480px) { main { padding:1.25rem; } h1 { font-size:1.3rem; } }
+</style>
+</head>
+<body>
+<main id="app"><p class="petit">Chargement…</p></main>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var TOKEN = params.get('i') || params.get('g') || '';
+  var ROUTE = params.get('i') ? 'invite' : params.get('g') ? 'groupe' : params.has('admin') ? 'admin' : 'accueil';
+  var app = document.getElementById('app');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function appel(action, data) {
+    return fetch('/api', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify(Object.assign({ action: action }, data || {}))
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, data: j }; }); });
+  }
+  function lien(prefixe, token) { return location.origin + location.pathname + '?' + prefixe + '=' + token; }
+  function copier(btn, texte) { navigator.clipboard.writeText(texte); btn.textContent = 'Copié'; }
+
+  function accueil() {
+    app.innerHTML = '<h1>Gestion des invités</h1><p class="petit centre">Ce site est accessible uniquement avec les liens personnels qui vous ont été envoyés.</p>';
+  }
+
+  function invite() {
+    appel('invite_lire', { token: TOKEN }).then(function (r) {
+      if (!r.ok) { app.innerHTML = '<h1>Lien introuvable</h1><p class="petit centre">Ce lien d\'invitation n\'est plus valide.</p>'; return; }
+      var d = r.data;
+      var etat = d.statut === 'oui' ? 'Vous serez présent(e). Merci !' : d.statut === 'non' ? 'Vous avez indiqué ne pas pouvoir venir.' : 'Merci de nous indiquer si vous serez présent(e).';
+      app.innerHTML =
+        '<h1>Bonjour ' + esc(d.nom) + '</h1>' +
+        '<p class="centre">Messe samedi 26 décembre 2026 à 11h, Godomey, puis réception de 12h30 à 18h.</p>' +
+        '<p class="petit centre">' + etat + '</p>' +
+        '<p class="centre"><button class="plein" data-r="oui">Je serai présent(e)</button><button data-r="non">Je ne pourrai pas venir</button></p>' +
+        '<p class="msg centre" id="m"></p>';
+      app.querySelectorAll('[data-r]').forEach(function (b) {
+        b.onclick = function () {
+          appel('invite_repondre', { token: TOKEN, statut: b.getAttribute('data-r') }).then(function (res) {
+            if (res.ok) invite(); else document.getElementById('m').textContent = res.data.erreur || 'Enregistrement impossible.';
+          });
+        };
+      });
+    });
+  }
+
+  function groupe() {
+    function rendre() {
+      appel('groupe_lire', { token: TOKEN }).then(function (r) {
+        if (!r.ok) { app.innerHTML = '<h1>Lien introuvable</h1>'; return; }
+        var g = r.data.groupe, invites = r.data.invites;
+        var reste = g.quota - invites.length;
+        var liste = invites.map(function (i) {
+          return '<div class="ligne"><span>' + esc(i.nom) + ' <span class="petit">(' + esc(i.statut) + ')</span></span>' +
+            '<button data-copie="' + esc(lien('i', i.id)) + '">Copier le lien</button></div>';
+        }).join('') || '<p class="petit">Aucun invité pour le moment.</p>';
+        app.innerHTML =
+          '<h1>' + esc(g.label) + '</h1>' +
+          '<div class="stats"><div class="stat"><b>' + invites.length + '</b>ajoutés</div><div class="stat"><b>' + reste + '</b>places restantes</div></div>' +
+          '<h2>Ajouter un invité</h2>' +
+          (reste > 0
+            ? '<div class="form"><input id="nom" maxlength="100" placeholder="Prénom et nom"><button class="plein" id="ajouter">Ajouter</button></div>'
+            : '<p class="petit">Vous avez atteint le nombre maximum d\'invités.</p>') +
+          '<p class="msg" id="m"></p><h2>Vos invités</h2>' + liste;
+        var btn = document.getElementById('ajouter');
+        if (btn) btn.onclick = function () {
+          var nom = document.getElementById('nom').value.trim();
+          if (!nom) return;
+          appel('groupe_ajouter', { token: TOKEN, nom: nom }).then(function (res) {
+            if (res.ok) rendre(); else document.getElementById('m').textContent = res.data.erreur || 'Ajout impossible.';
+          });
+        };
+        app.querySelectorAll('[data-copie]').forEach(function (b) {
+          b.onclick = function () { copier(b, b.getAttribute('data-copie')); };
+        });
+      });
+    }
+    rendre();
+  }
+
+  function connexion() {
+    app.innerHTML = '<h1>Espace administrateur</h1><div class="form"><input id="mdp" type="password" placeholder="Mot de passe"><button class="plein" id="entrer">Entrer</button></div><p class="msg" id="m"></p>';
+    function envoyer() {
+      appel('admin_connexion', { mot_de_passe: document.getElementById('mdp').value }).then(function (r) {
+        if (r.ok) admin(); else document.getElementById('m').textContent = r.data.erreur || 'Connexion impossible.';
+      });
+    }
+    document.getElementById('entrer').onclick = envoyer;
+    document.getElementById('mdp').onkeydown = function (e) { if (e.key === 'Enter') envoyer(); };
+  }
+
+  function admin() {
+    appel('admin_tableau', {}).then(function (r) {
+      if (!r.ok) { connexion(); return; }
+      var groupes = r.data.groupes;
+      if (!groupes.length) {
+        app.innerHTML = '<h1>Espace administrateur</h1><p class="centre"><button class="plein" id="init">Créer les groupes</button></p>';
+        document.getElementById('init').onclick = function () { appel('admin_initialiser', {}).then(admin); };
+        return;
+      }
+      var tous = 0, oui = 0, non = 0;
+      var lignes = groupes.map(function (g) {
+        tous += g.total; oui += g.oui; non += g.non;
+        return '<div class="ligne"><span><b>' + esc(g.label) + '</b> <span class="petit">' + g.total + '/' + g.quota + ' · oui ' + g.oui + ' · non ' + g.non + '</span></span>' +
+          '<button data-copie="' + esc(lien('g', g.token)) + '">Copier le lien du groupe</button></div>';
+      }).join('');
+      app.innerHTML =
+        '<h1>Espace administrateur</h1>' +
+        '<div class="stats"><div class="stat"><b>' + tous + '</b>invités</div><div class="stat"><b>' + oui + '</b>oui</div><div class="stat"><b>' + non + '</b>non</div><div class="stat"><b>' + (tous - oui - non) + '</b>sans réponse</div></div>' +
+        '<h2>Groupes et liens</h2>' + lignes +
+        '<p class="centre"><button id="sortir">Se déconnecter</button></p>';
+      app.querySelectorAll('[data-copie]').forEach(function (b) {
+        b.onclick = function () { copier(b, b.getAttribute('data-copie')); };
+      });
+      document.getElementById('sortir').onclick = function () { appel('admin_deconnexion', {}).then(connexion); };
+    });
+  }
+
+  if (ROUTE === 'invite') invite();
+  else if (ROUTE === 'groupe') groupe();
+  else if (ROUTE === 'admin') admin();
+  else accueil();
+})();
+</script>
+</body>
+</html>
