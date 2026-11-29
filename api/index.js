@@ -3,8 +3,8 @@ import crypto from 'node:crypto';
 
 const sql = neon(process.env.DATABASE_URL);
 const GROUPES = [
-  ['couple-1', 'Couple 1', 20], ['couple-2', 'Couple 2', 20], ['couple-3', 'Couple 3', 20],
-  ['couple-4', 'Couple 4', 20], ['couple-5', 'Couple 5', 20], ['grand-mere', 'Grand-mère', 150],
+  ['couple-1', 'Invités 1', 20], ['couple-2', 'Invités 2', 20], ['couple-3', 'Invités 3', 20],
+  ['couple-4', 'Invités 4', 20], ['couple-5', 'Invités 5', 20], ['grand-mere', 'Invités 6', 150],
 ];
 
 let prep = null;
