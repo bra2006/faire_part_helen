@@ -24,6 +24,7 @@
   .msg { color:#a33; font-size:.9rem; min-height:1.2rem; }
   .form { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
   .form input { flex:1; min-width:150px; }
+  a { color:var(--titre); }
   @media (max-width:480px) { main { padding:1.25rem; } h1 { font-size:1.3rem; } }
 </style>
 </head>
@@ -56,10 +57,24 @@
       var d = r.data;
       var etat = d.statut === 'oui' ? 'Vous serez présent(e). Merci !' : d.statut === 'non' ? 'Vous avez indiqué ne pas pouvoir venir.' : 'Merci de nous indiquer si vous serez présent(e).';
       app.innerHTML =
-        '<h1>Bonjour ' + esc(d.nom) + '</h1>' +
-        '<p class="centre">Messe samedi 26 décembre 2026 à 11h, Godomey, puis réception de 12h30 à 18h.</p>' +
-        '<p class="petit centre">' + etat + '</p>' +
+        '<p class="centre" aria-hidden="true">✝</p>' +
+        '<p class="petit centre">En souvenir du rappel à Dieu</p>' +
+        '<h1>Madame Hélène de Medeiros</h1>' +
+        '<p class="centre">épouse ADJOU</p>' +
+        '<p class="centre">Bonjour ' + esc(d.nom) + ',</p>' +
+        '<p class="centre">Il y a 50 ans, Dieu rappelait à Lui Madame Hélène de Medeiros, épouse Adjou.</p>' +
+        '<p class="centre">Vous êtes invités à une messe en sa mémoire.</p>' +
+        '<h2>Messe d’action de grâce</h2>' +
+        '<p class="centre">Église Sainte Thérèse de l’Enfant Jésus<br>Godomey<br><b>11h00</b><br>Samedi 26 décembre 2026</p>' +
+        '<h2>Réception</h2>' +
+        '<p class="centre">De 12h30 à 18h<br>La Casa de la Fiesta, Godomey</p>' +
+        '<p class="centre"><a href="https://maps.app.goo.gl/jNK6zbWH8WcSyVNU7" target="_blank" rel="noopener noreferrer">Voir le lieu sur Google Maps</a></p>' +
+        '<h2>Confirmation de présence</h2>' +
+        '<p class="petit centre">Merci de nous confirmer votre venue en envoyant un message ou en appelant le <a href="tel:+2290196536339">+229 01 96 53 63 39</a>.</p>' +
         '<p class="centre"><button class="plein" data-r="oui">Je serai présent(e)</button><button data-r="non">Je ne pourrai pas venir</button></p>' +
+        '<p class="petit centre">Ou par téléphone : <a href="tel:+2290196536339">Appeler</a></p>' +
+        '<p class="petit centre"><i>Votre présence sera un réconfort pour la famille.</i></p>' +
+        '<p class="petit centre">' + etat + '</p>' +
         '<p class="msg centre" id="m"></p>';
       app.querySelectorAll('[data-r]').forEach(function (b) {
         b.onclick = function () {
